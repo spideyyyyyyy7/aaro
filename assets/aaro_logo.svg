@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Aaro Logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#27272a"/>
+      <stop offset="100%" stop-color="#09090b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="112" height="112" rx="30" fill="url(#bg)" stroke="#9ca3af" stroke-width="3.5"/>
+  <polygon points="64,28 98,88 64,69 30,88" fill="#f9fafb"/>
+  <polygon points="64,76 84,100 64,88 44,100" fill="#9ca3af"/>
+</svg>

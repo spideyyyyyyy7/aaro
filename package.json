@@ -1,0 +1,63 @@
+{
+  "name": "aaro-desktop",
+  "version": "3.0.0",
+  "description": "Aaro - Tamil-first Windows desktop AI agent blending the best of OpenSky and Freefall",
+  "main": "electron/main.js",
+  "license": "MIT",
+  "author": "spideyyyyyyy7",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/spideyyyyyyy7/aaro.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "dist:portable": "electron-builder --win portable",
+    "check:py": "python -m unittest discover -s tests -v"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.spideyyyyyyy7.aaro",
+    "productName": "Aaro",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "aaro",
+        "to": "aaro",
+        "filter": [
+          "**/*.py"
+        ]
+      },
+      {
+        "from": ".env.example",
+        "to": ".env.example"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "${productName}-${version}-win-${arch}-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Aaro"
+    }
+  }
+}

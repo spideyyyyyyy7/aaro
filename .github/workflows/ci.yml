@@ -1,0 +1,35 @@
+name: Aaro CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Python syntax
+        run: python -m compileall -q aaro tests
+      - name: Run Python offline unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check Electron JS syntax
+        run: |
+          node --check electron/main.js
+          node --check electron/preload.js
+          node --check electron/renderer/bar.js
+          node --check electron/renderer/overlay.js
+      - name: Verify no .env file is committed
+        run: |
+          if [ -f .env ]; then
+            echo "ERROR: .env must never be committed to git!"
+            exit 1
+          fi

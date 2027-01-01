@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>Aaro</title>
+  <link rel="stylesheet" href="bar.css" />
+</head>
+<body data-theme="frosted">
+  <div id="shell" class="shell">
+    <!-- Top Pill Header (drag anywhere on grip, border, or pill!) -->
+    <div id="barRow" class="bar-row">
+      <button id="logoBtn" class="logo-btn" title="Menu (drag to move)">
+        <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+          <defs>
+            <linearGradient id="aaroBg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#172554"/>
+              <stop offset="100%" stop-color="#090f24"/>
+            </linearGradient>
+            <linearGradient id="aaroAccent" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#818cf8"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#aaroBg)" stroke="url(#aaroAccent)" stroke-opacity="0.7" stroke-width="2.2"/>
+          <polygon points="32,13 49,44 32,35 15,44" fill="url(#aaroAccent)"/>
+          <polygon points="32,39 42,50 32,44.5 22,50" fill="#bae6fd" opacity="0.9"/>
+        </svg>
+      </button>
+
+      <div id="dragGrip" class="drag-grip" title="Drag to move Aaro">
+        <svg viewBox="0 0 10 18" width="9" height="16" fill="currentColor" aria-hidden="true">
+          <circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/>
+          <circle cx="2.5" cy="9" r="1.3"/><circle cx="7.5" cy="9" r="1.3"/>
+          <circle cx="2.5" cy="15" r="1.3"/><circle cx="7.5" cy="15" r="1.3"/>
+        </svg>
+      </div>
+
+      <input id="goalInput" class="goal-input" type="text" placeholder="Ask Aaro…" autocomplete="off" spellcheck="false" />
+      <canvas id="waveCanvas" class="wave-canvas hidden" width="186" height="30"></canvas>
+
+      <button id="closeBtn" class="circle-btn close-btn hidden" title="Close">
+        <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+
+      <button id="actionBtn" class="circle-btn mic-btn" title="Voice / Stop">
+        <svg id="micIcon" viewBox="0 0 24 24" width="15" height="15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <rect x="9" y="3" width="6" height="11" rx="3"/>
+          <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.8 21h6.4"/>
+        </svg>
+        <span id="stopIcon" class="stop-square hidden"></span>
+      </button>
+    </div>
+
+    <!-- Inline Yield Banner (Freefall "Your Mouse Wins") -->
+    <div id="yieldBanner" class="inline-card warn hidden no-drag">
+      <div class="inline-row">
+        <span>Paused — you have control</span>
+        <button id="resumeBtn" class="pill-mini primary">Resume</button>
+      </div>
+    </div>
+
+    <!-- Inline Text Bubble (ONLY for doubts, errors, blockers, or notices) -->
+    <div id="bubbleCard" class="inline-card hidden no-drag">
+      <div class="bubble-head">
+        <span id="bubbleTag" class="bubble-tag">Aaro</span>
+        <div class="bubble-actions">
+          <button id="bubbleCopy" class="tiny-btn">Copy</button>
+          <button id="bubbleClose" class="tiny-btn">×</button>
+        </div>
+      </div>
+      <div id="bubbleText" class="bubble-text"></div>
+    </div>
+
+    <!-- Inline Safety Approval Toast (Freefall / OpenSky guard) -->
+    <div id="approvalCard" class="inline-card warn hidden no-drag">
+      <div id="approvalTitle" class="bubble-tag">Safety check</div>
+      <div id="approvalReason" class="sub"></div>
+      <pre id="approvalDetail" class="code-box"></pre>
+      <div class="btn-row end">
+        <button id="approveDeny" class="pill-mini danger">Deny</button>
+        <button id="approveSession" class="pill-mini hidden">Allow Shell</button>
+        <button id="approveAllow" class="pill-mini primary">Allow</button>
+      </div>
+    </div>
+
+    <!-- Expandable Unified Menu Sheet -->
+    <div id="sheet" class="sheet hidden no-drag">
+      <!-- Page: Home -->
+      <section data-page="home" class="page active">
+        <button class="menu-row" data-go="ai">
+          <div><div class="row-title">Your AI</div><div id="sumAi" class="row-sub">Google, Gemini 3.5 Flash-Lite</div></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="menu-row" data-go="voice">
+          <div><div class="row-title">Voice</div><div id="sumVoice" class="row-sub">Tamil (ta-IN) · TTS off</div></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="menu-row" data-go="safety">
+          <div><div class="row-title">Ask before</div><div id="sumSafety" class="row-sub">Balanced</div></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="menu-row" data-go="access">
+          <div><div class="row-title">Access</div><div id="sumAccess" class="row-sub">Cursor · Redact · Stealth</div></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="menu-row" data-go="shortcut">
+          <div><div class="row-title">Shortcut</div><div class="row-sub">Ctrl+Shift+Space · Ctrl+Shift+K</div></div>
+          <span class="chev">›</span>
+        </button>
+        <button class="menu-row" data-go="hub">
+          <div><div class="row-title">Hub &amp; Video</div><div class="row-sub">Apps · Quick · Flows · YouTube</div></div>
+          <span class="chev">›</span>
+        </button>
+
+        <div class="static-row">
+          <span class="row-title">Show Aaro in</span>
+          <div class="seg" id="showInSeg">
+            <button data-val="top">Top</button>
+            <button data-val="tray">Tray</button>
+            <button data-val="both" class="active">Both</button>
+          </div>
+        </div>
+
+        <div class="static-row">
+          <span class="row-title">Open at login</span>
+          <label class="switch"><input id="autostartChk" type="checkbox" /><span></span></label>
+        </div>
+
+        <button class="menu-row last" data-go="more">
+          <div class="row-title">More</div>
+          <div class="row-meta"><span id="verTxt">Version 3.0.0</span><span class="chev">›</span></div>
+        </button>
+      </section>
+
+      <!-- Page: Your AI -->
+      <section data-page="ai" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Your AI</span></div>
+        <div class="field">
+          <label>Provider</label>
+          <select id="providerSelect">
+            <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI / ChatGPT</option>
+            <option value="openrouter">OpenRouter (100+ models)</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="ollama">Ollama / Local (Offline)</option>
+            <option value="custom">Custom OpenAI-Compatible API</option>
+          </select>
+        </div>
+        <div id="baseUrlField" class="field hidden">
+          <label>Base URL</label>
+          <input id="baseUrlInput" type="text" placeholder="http://localhost:11434/v1" />
+        </div>
+        <div id="apiKeyField" class="field">
+          <label id="apiKeyLabel">Gemini API Key</label>
+          <div class="field-row">
+            <input id="apiKeyInput" type="password" placeholder="AIza…" />
+            <button id="eyeBtn" class="pill-mini">Show</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Model (desktop vision + JSON)</label>
+          <select id="modelSelect"></select>
+        </div>
+        <div id="providerNote" class="sub" style="margin-bottom:8px;">Shows only verified vision models supported by your key.</div>
+        <button id="fetchModelsBtn" class="pill-mini primary full">Test Key &amp; Fetch Models</button>
+        <div id="aiStatus" class="sub pad-t">Auto-saves to .env</div>
+        <div class="grid-3">
+          <div class="field"><label>Turns</label><input id="turnsInput" type="number" min="1" max="200" /></div>
+          <div class="field"><label>Delay (s)</label><input id="delayInput" type="number" min="0" max="5" step="0.05" /></div>
+          <div class="field"><label>Edge (px)</label><input id="edgeInput" type="number" min="640" max="2560" step="160" /></div>
+        </div>
+      </section>
+
+      <!-- Page: Voice -->
+      <section data-page="voice" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Voice</span></div>
+        <div class="field">
+          <label>Language</label>
+          <div class="seg full-seg" id="langSeg">
+            <button data-val="ta-IN">Tamil</button>
+            <button data-val="en-IN">EN-IN</button>
+            <button data-val="en-US">EN-US</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Pause tolerance (stops mid-sentence cuts)</label>
+          <div class="seg full-seg" id="pauseSeg">
+            <button data-val="1.0">Fast 1.0s</button>
+            <button data-val="1.6">Tamil 1.6s</button>
+            <button data-val="2.4">Long 2.4s</button>
+          </div>
+        </div>
+        <div class="static-row">
+          <span class="row-title">Speak replies (TTS)</span>
+          <label class="switch"><input id="ttsChk" type="checkbox" /><span></span></label>
+        </div>
+        <div id="micStatus" class="sub pad-t">Checking microphone…</div>
+      </section>
+
+      <!-- Page: Ask before -->
+      <section data-page="safety" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Ask before</span></div>
+        <div class="seg full-seg" id="safetySeg">
+          <button data-val="never">Never</button>
+          <button data-val="balanced">Balanced</button>
+          <button data-val="strict">Strict</button>
+          <button data-val="ask_all">All</button>
+        </div>
+        <div id="safetyDesc" class="sub pad-t"></div>
+        <div class="static-row">
+          <span class="row-title">Your Mouse Wins</span>
+          <label class="switch"><input id="yieldChk" type="checkbox" /><span></span></label>
+        </div>
+        <div class="static-row">
+          <span class="row-title">Black out password managers</span>
+          <label class="switch"><input id="redactChk" type="checkbox" /><span></span></label>
+        </div>
+      </section>
+
+      <!-- Page: Access -->
+      <section data-page="access" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Access</span></div>
+        <div class="static-row">
+          <span class="row-title">Black cursor (grey border)</span>
+          <label class="switch"><input id="cursorChk" type="checkbox" /><span></span></label>
+        </div>
+        <div class="static-row">
+          <span class="row-title">Screen edge glow</span>
+          <label class="switch"><input id="glowChk" type="checkbox" /><span></span></label>
+        </div>
+        <div class="static-row">
+          <span class="row-title">Hide Aaro from screenshots</span>
+          <label class="switch"><input id="hideChk" type="checkbox" /><span></span></label>
+        </div>
+        <div class="btn-row">
+          <button id="testCursorBtn" class="pill-mini primary flex1">Test Cursor</button>
+          <button id="showNumbersBtn" class="pill-mini flex1">Show Numbers</button>
+        </div>
+      </section>
+
+      <!-- Page: Shortcut -->
+      <section data-page="shortcut" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Shortcut</span></div>
+        <div class="static-row"><span class="row-title">Summon bar</span><span class="kbd">Ctrl+Shift+Space</span></div>
+        <div class="static-row"><span class="row-title">Open Hub</span><span class="kbd">Ctrl+Shift+K</span></div>
+        <div class="static-row"><span class="row-title">Emergency stop</span><span class="kbd">Esc × 2</span></div>
+        <div class="static-row"><span class="row-title">Move bar</span><span class="kbd">Drag anywhere</span></div>
+        <div class="static-row"><span class="row-title">Auto-pause</span><span class="kbd">Move mouse</span></div>
+      </section>
+
+      <!-- Page: Hub & Video -->
+      <section data-page="hub" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>Hub &amp; Video</span></div>
+        <div class="seg full-seg" id="hubSeg">
+          <button data-val="apps" class="active">Apps</button>
+          <button data-val="quick">Quick</button>
+          <button data-val="flows">Flows</button>
+          <button data-val="video">Video</button>
+          <button data-val="recent">Recent</button>
+        </div>
+        <input id="hubSearch" class="hub-search" placeholder="Filter or press Enter to run…" />
+        <div id="hubList" class="hub-list"></div>
+        <div id="hubVideoBox" class="hidden">
+          <input id="ytUrl" class="hub-search" placeholder="Public YouTube URL or local .mp4 path" />
+          <div class="field-row">
+            <select id="ytMode">
+              <option value="notes">Notes</option>
+              <option value="code">Code</option>
+              <option value="trading">Trading</option>
+              <option value="steps">Steps</option>
+            </select>
+            <button id="ytRunBtn" class="pill-mini primary">Analyze</button>
+          </div>
+          <div id="ytStatus" class="sub pad-t"></div>
+          <pre id="ytOutput" class="code-box tall hidden"></pre>
+        </div>
+        <div id="hubFlowBtns" class="btn-row hidden">
+          <button id="addFlowBtn" class="pill-mini primary flex1">+ Save Flow</button>
+        </div>
+      </section>
+
+      <!-- Page: More -->
+      <section data-page="more" class="page">
+        <div class="subhead"><button class="circle-btn back-btn" data-go="home">‹</button><span>More</span></div>
+        <div class="static-row">
+          <span class="row-title">Glass theme</span>
+          <div class="seg" id="themeSeg">
+            <button data-val="frosted" class="active">Midnight</button>
+            <button data-val="clear">Sky Glass</button>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="resetPosBtn" class="pill-mini flex1">Reset Position</button>
+          <button id="quitBtn" class="pill-mini danger">Quit</button>
+        </div>
+        <div id="feedBox" class="feed-box"></div>
+        <div class="btn-row">
+          <button class="pill-mini flex1" data-path="logs">Logs</button>
+          <button class="pill-mini flex1" data-path="shots">Shots</button>
+          <button class="pill-mini flex1" data-path="notes">Notes</button>
+        </div>
+        <button id="ghBtn" class="pill-mini full">github.com/spideyyyyyyy7/aaro</button>
+      </section>
+    </div>
+  </div>
+  <script src="bar.js"></script>
+</body>
+</html>

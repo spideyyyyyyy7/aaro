@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aaro-desktop"
+version = "3.0.0"
+description = "Aaro - Tamil-first Windows desktop AI agent blending OpenSky and Freefall"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = [
+    "google-genai>=1.0.0",
+    "mss>=9.0.1",
+    "pillow>=10.0.0",
+    "pyautogui>=0.9.54",
+    "psutil>=5.9.0",
+    "pyperclip>=1.8.2",
+    "pynput>=1.7.7",
+    "pywin32>=306; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+voice = [
+    "SpeechRecognition>=3.10.0",
+    "pyttsx3>=2.90",
+]
+
+[project.urls]
+Homepage = "https://github.com/spideyyyyyyy7/aaro"
+Repository = "https://github.com/spideyyyyyyy7/aaro"
+Issues = "https://github.com/spideyyyyyyy7/aaro/issues"
+
+[tool.setuptools.packages.find]
+include = ["aaro*"]
