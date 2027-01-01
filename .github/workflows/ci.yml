@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,17 +17,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
       - name: Check Python syntax
         run: python -m compileall -q aaro tests
-      - name: Run Python offline unit tests
+      - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
       - name: Check Electron JS syntax
+        shell: bash
         run: |
           node --check electron/main.js
           node --check electron/preload.js
           node --check electron/renderer/bar.js
           node --check electron/renderer/overlay.js
       - name: Verify no .env file is committed
+        shell: bash
         run: |
           if [ -f .env ]; then
             echo "ERROR: .env must never be committed to git!"
