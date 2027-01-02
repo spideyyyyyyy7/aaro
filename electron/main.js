@@ -25,6 +25,8 @@ let barWin = null;
 let overlayWin = null;
 let tray = null;
 let pyProc = null;
+let restartTimer = null;
+let restartDelay = 1000;
 let nextReqId = 1;
 const pending = new Map();
 let isQuitting = false;
@@ -76,6 +78,8 @@ function startPythonBridge() {
       const handler = pending.get(msg.id);
       if (handler) {
         pending.delete(msg.id);
+        clearTimeout(handler.timer);
+        restartDelay = 1000;
         if (msg.ok) handler.resolve(msg.data);
         else handler.reject(new Error(msg.error || 'Bridge error'));
       }
@@ -117,10 +121,27 @@ function startPythonBridge() {
     }
   });
 
-  pyProc.on('exit', () => {
-    for (const [, h] of pending) h.reject(new Error('Python engine stopped'));
+  const child = pyProc;
+  const recover = (error) => {
+    if (pyProc !== child) return;
+    pyProc = null;
+    for (const [, h] of pending) {
+      clearTimeout(h.timer);
+      h.reject(new Error('Python engine stopped'));
+    }
     pending.clear();
-  });
+    if (barWin && !barWin.isDestroyed()) {
+      barWin.webContents.send('aaro:event', {event:'state', state:'error'});
+      barWin.webContents.send('aaro:event', {event:'bubble', kind:'error', text:'Engine disconnected. Reconnecting; previous actions will not be replayed.'});
+    }
+    if (!isQuitting && !restartTimer) {
+      restartTimer = setTimeout(() => { restartTimer = null; if (!isQuitting) startPythonBridge(); }, restartDelay);
+      restartDelay = Math.min(restartDelay * 2, 30000);
+    }
+  };
+  child.on('error', recover);
+  child.stdin.on('error', recover);
+  child.on('exit', recover);
 }
 
 function sendBridge(cmd, payload = {}) {
@@ -130,9 +151,18 @@ function sendBridge(cmd, payload = {}) {
       return;
     }
     const id = nextReqId++;
-    pending.set(id, { resolve, reject });
-    const msg = JSON.stringify({ id, cmd, ...payload });
-    pyProc.stdin.write(msg + '\n');
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error('Engine request timed out; check task status before retrying'));
+    }, 120000);
+    pending.set(id, { resolve, reject, timer });
+    const msg = JSON.stringify({ ...payload, id, cmd });
+    pyProc.stdin.write(msg + '\n', (error) => {
+      if (!error) return;
+      clearTimeout(timer);
+      pending.delete(id);
+      reject(error);
+    });
   });
 }
 
@@ -409,6 +439,8 @@ app.whenReady().then(() => {
 });
 
 app.on('will-quit', () => {
+  isQuitting = true;
+  if (restartTimer) clearTimeout(restartTimer);
   globalShortcut.unregisterAll();
   if (pyProc) {
     try {

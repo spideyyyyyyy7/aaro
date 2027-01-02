@@ -37,6 +37,7 @@ class VoiceEngine:
         self.recognizer = sr.Recognizer() if HAS_STT else None
         if self.recognizer is not None:
             # Natural pause tolerance so Tamil sentences do not cut off mid-thought
+            self.recognizer.operation_timeout = 15
             self.recognizer.pause_threshold = 1.6
             self.recognizer.non_speaking_duration = 0.8
             self.recognizer.phrase_threshold = 0.25

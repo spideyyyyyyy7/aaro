@@ -15,8 +15,13 @@ def get_app_dir() -> Path:
 
 
 APP_DIR = get_app_dir()
-ENV_PATH = APP_DIR / ".env"
-LOGS_DIR = APP_DIR / "logs"
+DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "Aaro"
+DATA_DIR.mkdir(parents=True, exist_ok=True)
+ENV_PATH = DATA_DIR / ".env"
+if not ENV_PATH.exists() and (APP_DIR / ".env").is_file():
+    import shutil
+    shutil.copyfile(APP_DIR / ".env", ENV_PATH)
+LOGS_DIR = DATA_DIR / "logs"
 AUDIT_LOG_PATH = LOGS_DIR / "audit.jsonl"
 SCREENSHOTS_DIR = LOGS_DIR / "screenshots"
 VIDEO_NOTES_DIR = LOGS_DIR / "video_notes"
@@ -164,7 +169,9 @@ def save_env_values(updates: dict[str, str], path: Path = ENV_PATH) -> None:
         new_lines.append(f"{key}={val}")
         os.environ[key] = val
 
-    path.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("\n".join(new_lines) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
 
 
 @dataclass

@@ -467,7 +467,7 @@ actionBtn.addEventListener('click', () => {
   if (['listening', 'thinking', 'acting', 'paused', 'yielded'].includes(appState)) {
     window.aaro.call('stop');
   } else {
-    window.aaro.call('mic_listen');
+    window.aaro.call('mic_listen').catch((err) => showBubble(String(err.message || err), 'error'));
   }
 });
 
@@ -483,7 +483,7 @@ goalInput.addEventListener('keydown', (e) => {
     closeSheet();
     recentGoals.push(txt);
     if (recentGoals.length > 20) recentGoals.shift();
-    window.aaro.call('run_goal', { goal: txt });
+    window.aaro.call('run_goal', { goal: txt }).catch((err) => { goalInput.value = txt; showBubble(String(err.message || err), 'error'); });
   } else if (e.key === 'Escape' && sheetOpen) {
     closeSheet();
   }
@@ -710,7 +710,7 @@ async function init() {
     modelLabels = data.model_labels || {};
     applySettingsToUi(data.settings || {}, data.models || []);
     document.getElementById('autostartChk').checked = await window.aaro.getAutostart();
-  } catch {}
+  } catch (err) { showBubble(String(err.message || err), 'error'); }
   syncHeight();
 }
 
